@@ -9,15 +9,19 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.mrifkii.dicodingevents.R
+import com.mrifkii.dicodingevents.data.Result
 import com.mrifkii.dicodingevents.databinding.FragmentFinishedBinding
 import com.mrifkii.dicodingevents.ui.EventAdapter
+import com.mrifkii.dicodingevents.ui.ViewModelFactory
 
 class FinishedFragment : Fragment() {
 
     private var _binding: FragmentFinishedBinding? = null
     private val binding get() = _binding!!
 
-    private val finishedViewModel by viewModels<FinishedViewModel>()
+    private val finishedViewModel by viewModels<FinishedViewModel> {
+        ViewModelFactory.getInstance(requireActivity())
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,38 +46,36 @@ class FinishedFragment : Fragment() {
     }
 
     private fun observeViewModel() {
-        finishedViewModel.finishedEvents.observe(viewLifecycleOwner) { events ->
-            (binding.rvFinishedEvents.adapter as? EventAdapter)?.submitList(events)
-            updateEmptyState()
-        }
+        finishedViewModel.getFinishedEvents.observe(viewLifecycleOwner) { result ->
+            if (result != null) {
+                when (result) {
+                    is Result.Loading -> showLoading(true)
+                    is Result.Success -> {
+                        showLoading(false)
+                        val events = result.data
+                        (binding.rvFinishedEvents.adapter as? EventAdapter)?.submitList(events)
+                        if (events.isEmpty()) {
+                            binding.rvFinishedEvents.visibility = View.GONE
+                            binding.emptyStateSection.visibility = View.VISIBLE
+                        } else {
+                            binding.rvFinishedEvents.visibility = View.VISIBLE
+                            binding.emptyStateSection.visibility = View.GONE
+                        }
+                    }
 
-        finishedViewModel.snackbarText.observe(viewLifecycleOwner) {
-            it.getContentIfNotHandled()?.let { snackBarText ->
-                Snackbar.make(
-                    binding.root,
-                    snackBarText,
-                    Snackbar.LENGTH_SHORT
-                ).apply {
-                    anchorView = requireActivity().findViewById(R.id.nav_view)
-                    show()
+                    is Result.Error -> {
+                        showLoading(false)
+                        binding.rvFinishedEvents.visibility = View.GONE
+                        binding.emptyStateSection.visibility = View.VISIBLE
+                        result.error.getContentIfNotHandled()?.let { message ->
+                            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT)
+                                .apply {
+                                    anchorView = activity?.findViewById(R.id.nav_view)
+                                    show()
+                                }
+                        }
+                    }
                 }
-                updateEmptyState()
-            }
-        }
-
-        finishedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            showLoading(isLoading)
-        }
-    }
-
-    private fun updateEmptyState() {
-        val finishedList = finishedViewModel.finishedEvents.value
-        binding.apply {
-            if (finishedList.isNullOrEmpty() && finishedViewModel.isLoading.value == false) {
-                emptyStateSection.visibility = View.VISIBLE
-                rvFinishedEvents.visibility = View.GONE
-            } else {
-                emptyStateSection.visibility = View.GONE
             }
         }
     }
@@ -88,11 +90,6 @@ class FinishedFragment : Fragment() {
             } else {
                 shimmerViewContainer.stopShimmer()
                 shimmerViewContainer.visibility = View.GONE
-                updateEmptyState()
-
-                if (!emptyStateSection.isShown) {
-                    rvFinishedEvents.visibility = View.VISIBLE
-                }
             }
         }
     }

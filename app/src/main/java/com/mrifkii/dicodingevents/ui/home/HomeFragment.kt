@@ -10,15 +10,20 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.mrifkii.dicodingevents.R
+import com.mrifkii.dicodingevents.data.Result
 import com.mrifkii.dicodingevents.databinding.FragmentHomeBinding
 import com.mrifkii.dicodingevents.ui.EventAdapter
+import com.mrifkii.dicodingevents.ui.ViewModelFactory
+import com.mrifkii.dicodingevents.utils.Event
 
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    private val homeViewModel by viewModels<HomeViewModel>()
+    private val homeViewModel by viewModels<HomeViewModel> {
+        ViewModelFactory.getInstance(requireActivity())
+    }
     private var isSearching = false
 
     override fun onCreateView(
@@ -62,7 +67,7 @@ class HomeFragment : Fragment() {
                 val query = textView.text.toString()
                 if (query.isNotEmpty()) {
                     setSearchMode(true)
-                    homeViewModel.searchEvents(query)
+                    homeViewModel.searchQuery(query)
                 } else {
                     setSearchMode(false)
                 }
@@ -82,107 +87,145 @@ class HomeFragment : Fragment() {
         isSearching = searching
         binding.apply {
             if (isSearching) {
-                homeContentGroup.visibility = View.GONE
-                searchContentGroup.visibility = View.VISIBLE
+                homeMainLayout.visibility = View.GONE
+                searchMainLayout.visibility = View.VISIBLE
             } else {
-                homeContentGroup.visibility = View.VISIBLE
-                searchContentGroup.visibility = View.GONE
+                homeMainLayout.visibility = View.VISIBLE
+                searchMainLayout.visibility = View.GONE
                 emptyStateSection.visibility = View.GONE
             }
         }
     }
 
     private fun observeViewModel() {
-        homeViewModel.upcomingEvents.observe(viewLifecycleOwner) { events ->
-            (binding.rvUpcomingEvents.adapter as? EventUpcomingAdapter)?.submitList(events)
-            updateEmptyState()
-        }
-
-        homeViewModel.finishedEvents.observe(viewLifecycleOwner) { events ->
-            (binding.rvFinishedEvents.adapter as? EventAdapter)?.submitList(events)
-            updateEmptyState()
-        }
-
-        homeViewModel.searchResults.observe(viewLifecycleOwner) { events ->
-            (binding.rvSearchResults.adapter as? EventAdapter)?.submitList(events)
-            updateEmptyState()
-        }
-
-        homeViewModel.snackbarText.observe(viewLifecycleOwner) {
-            it.getContentIfNotHandled()?.let { snackBarText ->
-                Snackbar.make(
-                    binding.root,
-                    snackBarText,
-                    Snackbar.LENGTH_SHORT
-                ).apply {
-                    anchorView = requireActivity().findViewById(R.id.nav_view)
-                    show()
-                }
-                updateEmptyState()
-            }
-        }
-
-        homeViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            showLoading(isLoading)
-        }
-    }
-
-    private fun updateEmptyState() {
-        val upcomingList = homeViewModel.upcomingEvents.value
-        val finishedList = homeViewModel.finishedEvents.value
-        val searchList = homeViewModel.searchResults.value
-
-        binding.apply {
-            if (isSearching) {
-                if (searchList.isNullOrEmpty() && homeViewModel.isLoading.value == false) {
-                    emptyStateSection.visibility = View.VISIBLE
-                    searchContentGroup.visibility = View.GONE
-                } else {
-                    emptyStateSection.visibility = View.GONE
-                }
-            } else {
-                if (upcomingList.isNullOrEmpty() && finishedList.isNullOrEmpty() && homeViewModel.isLoading.value == false) {
-                    emptyStateSection.visibility = View.VISIBLE
-                    homeContentGroup.visibility = View.GONE
-                } else {
-                    emptyStateSection.visibility = View.GONE
-                }
-            }
-        }
-    }
-
-    private fun showLoading(isLoading: Boolean) {
-        binding.apply {
-            if (isLoading) {
-                shimmerViewContainer.visibility = View.VISIBLE
-                shimmerViewContainer.startShimmer()
-                
-                if (isSearching) {
-                    searchShimmerSection.visibility = View.VISIBLE
-                    homeShimmerSection.visibility = View.GONE
-                } else {
-                    searchShimmerSection.visibility = View.GONE
-                    homeShimmerSection.visibility = View.VISIBLE
-                }
-
-                homeContentGroup.visibility = View.GONE
-                searchContentGroup.visibility = View.GONE
-                emptyStateSection.visibility = View.GONE
-            } else {
-                shimmerViewContainer.stopShimmer()
-                shimmerViewContainer.visibility = View.GONE
-                updateEmptyState()
-                
-                if (!binding.emptyStateSection.isShown) {
-                    if (isSearching) {
-                        searchContentGroup.visibility = View.VISIBLE
-                        homeContentGroup.visibility = View.GONE
-                    } else {
-                        homeContentGroup.visibility = View.VISIBLE
-                        searchContentGroup.visibility = View.GONE
+        homeViewModel.getUpcomingEvents.observe(viewLifecycleOwner) { result ->
+            if (result != null) {
+                when (result) {
+                    is Result.Loading -> {
+                        showUpcomingLoading(true)
+                        binding.tvUpcomingEmpty.visibility = View.GONE
+                    }
+                    is Result.Success -> {
+                        showUpcomingLoading(false)
+                        val events = result.data
+                        (binding.rvUpcomingEvents.adapter as? EventUpcomingAdapter)?.submitList(events)
+                        binding.upcomingContentSection.visibility = View.VISIBLE
+                        if (events.isEmpty()) {
+                            binding.rvUpcomingEvents.visibility = View.GONE
+                            binding.tvUpcomingEmpty.visibility = View.VISIBLE
+                        } else {
+                            binding.rvUpcomingEvents.visibility = View.VISIBLE
+                            binding.tvUpcomingEmpty.visibility = View.GONE
+                        }
+                    }
+                    is Result.Error -> {
+                        showUpcomingLoading(false)
+                        binding.upcomingContentSection.visibility = View.VISIBLE
+                        binding.rvUpcomingEvents.visibility = View.GONE
+                        binding.tvUpcomingEmpty.visibility = View.VISIBLE
+                        showSnackbar(result.error)
                     }
                 }
             }
+        }
+
+        homeViewModel.getFinishedEvents.observe(viewLifecycleOwner) { result ->
+            if (result != null) {
+                when (result) {
+                    is Result.Loading -> {
+                        showFinishedLoading(true)
+                        binding.tvFinishedEmpty.visibility = View.GONE
+                    }
+                    is Result.Success -> {
+                        showFinishedLoading(false)
+                        val events = result.data
+                        (binding.rvFinishedEvents.adapter as? EventAdapter)?.submitList(events)
+                        binding.finishedContentSection.visibility = View.VISIBLE
+                        if (events.isEmpty()) {
+                            binding.rvFinishedEvents.visibility = View.GONE
+                            binding.tvFinishedEmpty.visibility = View.VISIBLE
+                        } else {
+                            binding.rvFinishedEvents.visibility = View.VISIBLE
+                            binding.tvFinishedEmpty.visibility = View.GONE
+                        }
+                    }
+                    is Result.Error -> {
+                        showFinishedLoading(false)
+                        binding.finishedContentSection.visibility = View.VISIBLE
+                        binding.rvFinishedEvents.visibility = View.GONE
+                        binding.tvFinishedEmpty.visibility = View.VISIBLE
+                        showSnackbar(result.error)
+                    }
+                }
+            }
+        }
+
+        homeViewModel.searchResults.observe(viewLifecycleOwner) { result ->
+            if (result != null && isSearching) {
+                when (result) {
+                    is Result.Loading -> showSearchLoading(true)
+                    is Result.Success -> {
+                        showSearchLoading(false)
+                        val events = result.data
+                        (binding.rvSearchResults.adapter as? EventAdapter)?.submitList(events)
+                        if (events.isEmpty()) {
+                            binding.emptyStateSection.visibility = View.VISIBLE
+                            binding.searchContentLayout.visibility = View.GONE
+                        } else {
+                            binding.emptyStateSection.visibility = View.GONE
+                            binding.searchContentLayout.visibility = View.VISIBLE
+                        }
+                    }
+                    is Result.Error -> {
+                        showSearchLoading(false)
+                        showSnackbar(result.error)
+                        binding.emptyStateSection.visibility = View.VISIBLE
+                        binding.searchContentLayout.visibility = View.GONE
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showUpcomingLoading(isLoading: Boolean) {
+        binding.shimmerUpcoming.visibility = if (isLoading) View.VISIBLE else View.GONE
+        if (isLoading) {
+            binding.shimmerUpcoming.startShimmer()
+            // Keep the container visible to maintain the linear flow
+            binding.upcomingContentSection.visibility = View.GONE
+        } else {
+            binding.shimmerUpcoming.stopShimmer()
+        }
+    }
+
+    private fun showFinishedLoading(isLoading: Boolean) {
+        binding.shimmerFinished.visibility = if (isLoading) View.VISIBLE else View.GONE
+        if (isLoading) {
+            binding.shimmerFinished.startShimmer()
+            binding.finishedContentSection.visibility = View.GONE
+        } else {
+            binding.shimmerFinished.stopShimmer()
+        }
+    }
+
+    private fun showSearchLoading(isLoading: Boolean) {
+        binding.shimmerSearch.visibility = if (isLoading) View.VISIBLE else View.GONE
+        if (isLoading) {
+            binding.shimmerSearch.startShimmer()
+            binding.searchContentLayout.visibility = View.GONE
+            binding.emptyStateSection.visibility = View.GONE
+        } else {
+            binding.shimmerSearch.stopShimmer()
+        }
+    }
+
+    private fun showSnackbar(event: Event<String>) {
+        event.getContentIfNotHandled()?.let { message ->
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT)
+                .apply {
+                    anchorView = activity?.findViewById(R.id.nav_view)
+                    show()
+                }
         }
     }
 

@@ -170,6 +170,18 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_favorite"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:baselineAlignBottom="false"
+        android:src="@drawable/baseline_favorite_border_24"
+        android:contentDescription="@string/favorite"
+        app:layout_anchor="@id/app_bar"
+        app:layout_anchorGravity="end|bottom"
+        android:layout_marginEnd="16dp"
+        />
+
     <FrameLayout
         android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
@@ -199,7 +211,8 @@
         android:layout_marginTop="400dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:visibility="gone"
+        tools:ignore="UseCompoundDrawables">
 
         <ImageView
             android:layout_width="120dp"
@@ -215,14 +228,6 @@
             android:text="@string/no_events_found"
             android:textSize="16sp"
             android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btn_retry"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/retry" />
     </LinearLayout>
 
     <ProgressBar

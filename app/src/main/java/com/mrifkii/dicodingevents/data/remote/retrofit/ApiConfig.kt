@@ -1,4 +1,4 @@
-package com.mrifkii.dicodingevents.data.retrofit
+package com.mrifkii.dicodingevents.data.remote.retrofit
 
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor

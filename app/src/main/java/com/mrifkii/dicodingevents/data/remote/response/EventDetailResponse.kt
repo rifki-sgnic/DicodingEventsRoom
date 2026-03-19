@@ -1,4 +1,4 @@
-package com.mrifkii.dicodingevents.data.response
+package com.mrifkii.dicodingevents.data.remote.response
 
 import com.google.gson.annotations.SerializedName
 

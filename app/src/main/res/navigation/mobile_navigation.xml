@@ -21,4 +21,15 @@
         android:name="com.mrifkii.dicodingevents.ui.upcoming.UpcomingFragment"
         android:label="Account"
         tools:layout="@layout/fragment_upcoming" />
+
+    <fragment
+        android:id="@+id/navigation_favorite"
+        android:name="com.mrifkii.dicodingevents.ui.favorite.FavoriteFragment"
+        android:label="fragment_favorite"
+        tools:layout="@layout/fragment_favorite" />
+    <fragment
+        android:id="@+id/navigation_setting"
+        android:name="com.mrifkii.dicodingevents.ui.setting.SettingFragment"
+        android:label="fragment_setting"
+        tools:layout="@layout/fragment_setting" />
 </navigation>

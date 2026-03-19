@@ -12,4 +12,12 @@
         android:id="@+id/navigation_finished"
         android:icon="@drawable/baseline_event_available_24"
         android:title="@string/finished" />
+    <item
+        android:id="@+id/navigation_favorite"
+        android:icon="@drawable/baseline_favorite_24"
+        android:title="@string/favorite" />
+    <item
+        android:id="@+id/navigation_setting"
+        android:icon="@drawable/baseline_handyman_24"
+        android:title="@string/setting" />
 </menu>

@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import com.mrifkii.dicodingevents.data.response.ListEventsItem
+import com.mrifkii.dicodingevents.data.remote.response.ListEventsItem
 import com.mrifkii.dicodingevents.databinding.ItemHomeUpcomingBinding
 import com.mrifkii.dicodingevents.ui.detail.DetailActivity
 import com.mrifkii.dicodingevents.utils.DateFormatter
